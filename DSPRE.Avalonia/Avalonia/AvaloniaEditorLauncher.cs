@@ -949,16 +949,16 @@ namespace DSPRE.Avalonia
 
         /// <summary>Opens one particle file for editing; <paramref name="changed"/> hears which entry was saved.</summary>
         public static void OpenParticleEditor(DirNames archive, int entry, string what, System.Action<int> changed,
-                                              bool orthographic = false)
+                                              bool orthographic = false, System.Action<int, int> savedAsNew = null)
         {
             if (Refused("ParticleEditorView")) return;
             if (GameDirs.ContainsKey(archive)) DSUtils.TryUnpackNarcs(new List<DirNames> { archive });
-            OpenParticleEditor(ArchiveFiles.Mapped(archive), entry, what, changed, orthographic);
+            OpenParticleEditor(ArchiveFiles.Mapped(archive), entry, what, changed, orthographic, savedAsNew);
         }
 
         /// <summary>The same, for any archive, including ones DSPRE does not map, which are saved in place.</summary>
         public static void OpenParticleEditor(ArchiveFiles source, int entry, string what, System.Action<int> changed,
-                                              bool orthographic = false)
+                                              bool orthographic = false, System.Action<int, int> savedAsNew = null)
         {
             if (Refused("ParticleEditorView")) return;
             // A second window on the same file would go stale and save over the first.
@@ -975,7 +975,7 @@ namespace DSPRE.Avalonia
             }
             try
             {
-                ParticleEditorViewModel vm = new ViewModels.Graphics.ParticleEditorViewModel(source, entry, what, changed, orthographic);
+                ParticleEditorViewModel vm = new ViewModels.Graphics.ParticleEditorViewModel(source, entry, what, changed, orthographic, savedAsNew);
                 new Views.Graphics.ParticleEditorView(vm).ShowManaged();
             }
             catch (System.Exception ex)
@@ -1722,7 +1722,7 @@ namespace DSPRE.Avalonia
             new() { Gate = "BottomScreenEditorView", Name = "Bottom screen",         Keywords = "touch menu poketch pokétch bottom screen field panel icons poke ball", Run = () => OpenBottomScreenEditor() },
             new() { Gate = "CellAnimationEditorView", Name = "Cell animations",       Keywords = "nanr animation frames cell sprite sequence playback timing", Run = OpenCellAnimationPicker },
             new() { Gate = "DungeonCutinEditorView", Name = "Dungeon cut-in editor",  Keywords = "dungeon location splash hgss", Run = OpenDungeonCutinEditor },
-            new() { Name = "Naming screen", Keywords = "name entry player rival box icon keyboard", Run = OpenNamingScreenEditor },
+            new() { Gate = "ScreensEditorView", Name = "Naming screen", Keywords = "name entry player rival box icon keyboard", Shown = () => ScreenShown("naming"), Run = OpenNamingScreenEditor },
             new() { Gate = "TrainerCardEditorView", Name = "Trainer card",          Keywords = "rank front back graphics", Run = OpenTrainerCardEditor },
             new() { Gate = "ParticleLibraryView", Name = "Particles",             Keywords = "spa particle emitter effect move animation seal burst sparkle", Run = OpenParticleLibrary },
             new() { Gate = "BallCapsuleEditorView", Name = "Ball capsules",         Keywords = "seal sticker capsule poke ball send out particles effect", Run = OpenBallCapsuleEditor },

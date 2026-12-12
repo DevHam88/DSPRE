@@ -64,9 +64,9 @@ namespace DSPRE.Avalonia.ViewModels.Battle
             RaiseUndo();
             Dirty = false;
             TextErrors = Array.Empty<TextError>();
-            SyncTextFromRows();
             RefreshViewLines();
             RefreshStoryboard();
+            SyncTextFromRows();
             SetupCellPreview();
             OnPropertyChanged(nameof(HasRows));
             OnPropertyChanged(nameof(EntryHeader));
@@ -108,10 +108,10 @@ namespace DSPRE.Avalonia.ViewModels.Battle
             _shownBytes = bytes;
             _lastStep = default;
             TextErrors = Array.Empty<TextError>();
-            SyncTextFromRows();
             Dirty = DiffersFromLoaded();
             RefreshViewLines();
             RefreshStoryboard();
+            SyncTextFromRows();
             OnPropertyChanged(nameof(HasRows));
             OnPropertyChanged(nameof(EntryHeader));
             RaiseUndo();
@@ -260,6 +260,12 @@ namespace DSPRE.Avalonia.ViewModels.Battle
         {
             List<(int File, bool Orthographic)> found = new List<(int File, bool Orthographic)>();
             if (!IsAnimation) return found;
+            if (IsHgEngineSource)
+            {
+                foreach (HgEngineAnimParticles.Load load in HgEngineAnimParticles.Loads(SourceText))
+                    if (!found.Exists(f => f.File == load.File)) found.Add((load.File, load.Orthographic));
+                return found;
+            }
             Dictionary<int, int> projection = new Dictionary<int, int>();
             foreach (WazaSeqCommand c in BuildCommands())
             {
@@ -273,6 +279,26 @@ namespace DSPRE.Avalonia.ViewModels.Battle
         }
 
         public int FileIndex => _fileIndex;
+
+        /// <summary>Points this script's loads of one particle file at another.</summary>
+        public int RetargetParticleFile(int from, int to)
+        {
+            int changed = 0;
+            if (!IsAnimation) return 0;
+            if (IsHgEngineSource)
+            {
+                string text = HgEngineAnimParticles.Retarget(SourceText ?? "", from, to, out changed);
+                if (changed > 0) SourceText = text;
+                return changed;
+            }
+            foreach (ScriptCmdRow row in Rows)
+            {
+                if (row.Args.Count < 2 || row.Args[1] != from || BattleAnimCommands.Name(_version, row.OpId) != "LoadParticleSystem") continue;
+                row.SetArg(1, to);
+                changed++;
+            }
+            return changed;
+        }
 
         private List<WazaSeqCommand> BuildCommands()
         {
